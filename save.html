@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>저장 파일 받기 - 택컴 연구소</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;box-sizing:border-box;background:#030814;color:#dcebfa;font:16px/1.6 system-ui,sans-serif;text-align:center;word-break:keep-all}
+h1{margin:0;font-size:22px;color:#7fe3ff}p{margin:0;max-width:26em}
+button{min-width:240px;height:52px;border:1px solid #3cc3ff;border-radius:4px;background:#1d6fae;color:#fff;font:700 17px system-ui,sans-serif;cursor:pointer}
+.s{color:#a9c7e3;font-size:14px}
+</style>
+</head>
+<body>
+<h1 id="t">저장 파일을 준비하고 있습니다</h1>
+<p id="m"></p>
+<button id="b" type="button" hidden>파일 다시 받기</button>
+<p class="s" id="n" hidden>받은 파일은 연구소의 [불러오기]에서 고르면 됩니다. 이 창은 닫아도 됩니다.</p>
+<script>
+// 연구소의 [저장하기]가 주소의 # 뒤에 저장 코드를 붙여 이 페이지를 연다. # 뒤는 서버로 가지 않고, 이 브라우저 안에서 파일로 바뀐다
+const $=i=>document.getElementById(i),say=(t,m)=>{$('t').textContent=t;$('m').textContent=m||''};
+async function dec(t){const m=t.match(/^TC([01])\.([\w-]+)$/);if(!m||t.length>4e6)throw 0;
+ let u=Uint8Array.from(atob(m[2].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+ if(m[1]==='1'){const r=new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(),P=[];let n=0;for(;;){const {done,value}=await r.read();if(done)break;n+=value.length;if(n>8e6)throw 0;P.push(value)}u=new Uint8Array(await new Blob(P).arrayBuffer())}
+ const o=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(u));if(!o||o.app!=='택컴 연구소'||!['site','loadout'].includes(o.type))throw 0;return o}
+(async()=>{let o;try{o=await dec(location.hash.slice(1))}catch(e){say('받을 저장 내용이 없습니다','연구소의 [저장하기]를 다시 눌러 주세요.');return}
+ history.replaceState(null,'',location.pathname);
+ const nm=String(o.type==='site'?(o.commander&&o.commander.id)||'커맨더':o.unit||'유닛').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,40),fn=nm+(o.type==='site'?'_택컴연구소.json':'_구성.json');
+ const save=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+ say('저장 파일을 받았습니다',fn);$('b').hidden=$('n').hidden=false;$('b').onclick=save;save()})();
+</script>
+</body>
+</html>
